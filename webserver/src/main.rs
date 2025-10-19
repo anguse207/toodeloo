@@ -25,7 +25,6 @@ async fn main() -> Result<()> {
 
     tokio::spawn(async {
         axum::serve(listener, app).await.unwrap();
-        4000
     })
     .await?;
 

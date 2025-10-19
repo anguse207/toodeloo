@@ -1,7 +1,7 @@
 use auth::auth_middleware;
-use axum::{Router, middleware};
+use axum::{http::HeaderValue, middleware, Router};
 use toodeloo_tank::pg::Tank;
-use tower_http::services::{ServeDir, ServeFile};
+use tower_http::{cors::{Any, CorsLayer}, services::{ServeDir, ServeFile}};
 use tracing::*;
 
 mod auth;
@@ -11,7 +11,11 @@ mod users;
 
 pub type RouterType = Router<Tank>;
 
+static FRONTEND_URL: &str = "http://localhost:5173";
+
 pub async fn create_router(tank: Tank) -> Router {
+    let cors = CorsLayer::very_permissive();
+
     Router::new()
         // Users
         .nest("/api/users", users::routes())
@@ -31,6 +35,7 @@ pub async fn create_router(tank: Tank) -> Router {
         .fallback_service(ServeDir::new("frontend-react/dist")
             .fallback(ServeFile::new("frontend-react/dist/index.html"))
         )
+        .layer(cors)
 }
 
 pub async fn todo_route() {
