@@ -1,4 +1,4 @@
-import { HOST } from "./Constants";
+import { fetchAuth, HOST } from "./Shared";
 
 export interface User {
   id: string,
@@ -12,9 +12,8 @@ export const ReadUser = async (): Promise<User | undefined> => {
   const url = HOST + "/api/users";
 
   try {
-    const response = await fetch(url, {
+    const response = await fetchAuth(url, {
       method: 'GET',
-      credentials: 'include',
     });
 
     if (!response.ok) {

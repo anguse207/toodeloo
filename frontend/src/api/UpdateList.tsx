@@ -1,4 +1,4 @@
-import { HOST } from "./Constants";
+import { HOST } from "./Shared";
 
 export const UpdateList = async (listId: string, listLabel: string) => {
   const url = HOST + "/api/lists/update/" + listId;

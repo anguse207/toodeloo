@@ -1,8 +1,8 @@
-import { HOST } from "./Constants";
-import type { List } from "./ReadList";
+import type { List } from "../../models/Core";
+import { HOST } from "../Shared";
 
-export const ReadLists = async (): Promise<List[] | undefined> => {
-  const url = HOST + "/api/lists";
+export const ReadList = async (listId: string): Promise<List | undefined> => {
+  const url = HOST + "/api/lists/" + listId;
 
   try {
     const response = await fetch(url, {

@@ -1,231 +1,154 @@
-import AppBar from "@mui/material/AppBar";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import IconButton from "@mui/material/IconButton";
-import Toolbar from "@mui/material/Toolbar";
-import Typography from "@mui/material/Typography";
-import MenuIcon from '@mui/icons-material/Menu';
-import React, { useEffect } from "react";
-import Drawer from "@mui/material/Drawer";
-import { ListItem, ListItemButton, ListItemIcon, ListItemText, Divider } from "@mui/material";
-import ChecklistRtlIcon from '@mui/icons-material/ChecklistRtl';
-import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
-import AddTaskIcon from '@mui/icons-material/AddTask';
-import { CreateList } from "../api/CreateList";
-import { useNavigate } from "react-router-dom";
-import { ReadUser } from "../api/ReadUser";
-import LoginDialog from "./LoginDialog";
-import ListTitle from "./ListTitle";
-import { ReadLists } from "../api/ReadLists";
-import type { List } from "../api/ReadList";
+import React, { useEffect } from 'react';
+import {
+  AppBar,
+  Box,
+  Button,
+  CssBaseline,
+  Divider,
+  Drawer,
+  List as MuiList,
 
-// Props for the ListSelector component
-export interface DashboardLayoutProps {
-  selectedListId: string | undefined;
+  Toolbar,
+  Typography,
+} from '@mui/material';
+import MenuOpenIcon from '@mui/icons-material/MenuOpen';
+import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd';
+import CloseIcon from '@mui/icons-material/Close';
+import ListCard from './ListCard';
+import { CreateList } from '../api/list/CreateList';
+import { useNavigate } from 'react-router-dom';
+import type { List } from '../models/Core';
+
+interface DashboardLayoutProps {
+  nickname: string;
+  listSelectorItems: List[];
+  children: React.ReactNode;
 }
 
-
-const drawerWidth = 500;
-
-const DashboardLayout: React.FC<DashboardLayoutProps> = ({ selectedListId }) => {
-  const [mobileOpen, setMobileOpen] = React.useState(false);
-  const [isClosing, setIsClosing] = React.useState(false);
-  const [listTitleIsDirty, setListTitleIsDirty] = React.useState(false);
-  const [listSelectorItems, setListSelectorItems] = React.useState<List[] | null>(null);
-
-  useEffect(() => {
-    refreshListSelectorItems();
-  }, [selectedListId, listTitleIsDirty]);
-
-  const refreshListSelectorItems = async () => {
-    const Lists = await ReadLists() ?? [];
-
-    // debug
-    console.log('Fetched lists:', Lists);
-    // Sort lists by origin_time
-    Lists.sort((a, b) => {
-      return b.origin_time - a.origin_time;
-    });
-
-    // debug
-    console.log('Sorted lists:', Lists);
-
-    setListSelectorItems(Lists);
-  }
-
-  const handleDrawerClose = () => {
-    setIsClosing(true);
-    setMobileOpen(false);
-  };
-
-  const handleDrawerTransitionEnd = () => {
-    setIsClosing(false);
-  };
-
-  const handleDrawerToggle = () => {
-    if (!isClosing) {
-      setMobileOpen(!mobileOpen);
-    }
-  };
-  
-  const [nickname, setNickname] = React.useState("");
-  const [LoginDialogOpen, setLoginDialogOpen] = React.useState(false);
+const DrawerWidthMax = 450;
+const DrawerWidthMin = 300;
+ 
+const DashboardLayout: React.FC<DashboardLayoutProps> = ({ nickname, listSelectorItems, children }) => {
   const navigate = useNavigate();
 
+  const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const [drawerWidth, setDrawerWidth] = React.useState(Math.max(DrawerWidthMin, 
+                                          Math.min(window.innerWidth * 0.5, DrawerWidthMax)
+                                        ));
+
   useEffect(() => {
-    fetchUser();
+    const setDrawerWidthDynamic = () => setDrawerWidth(
+      Math.max(DrawerWidthMin, 
+        Math.min(window.innerWidth * 0.5, DrawerWidthMax)
+      )
+    );
+
+    window.addEventListener('resize', setDrawerWidthDynamic);
+    return () => {
+      window.removeEventListener('resize', setDrawerWidthDynamic);
+    }
   }, []);
 
-  const fetchUser = async () => {
-    const user = await ReadUser();
-
-    if (user) {
-      setNickname(user!.nickname + " - " + user!.oauth_provider);
-    } else {
-      setLoginDialogOpen(true);
-    }
+  const toggleDrawer = (open: boolean) => () => {
+    setDrawerOpen(open);
   };
 
-  const createList = async () => {
+  const addList = async () => {
     const list_id = await CreateList("");
+    // setDrawerOpen(false);
 
     // navigate to list_id
     if (list_id) {
-      navigate(`/${list_id}`, { replace: true });
+      await navigate(`/list/${list_id}`, { replace: true });
     }
   }
 
-  const switchList = async (listId: string) => {
-    // navigate to list_id
-    while (listTitleIsDirty) {
-      console.warn("Waiting for changes to be saved...");
-      await new Promise((resolve) => {
-        const interval = setInterval(() => {
-          if (!listTitleIsDirty) {
-            clearInterval(interval);
-            resolve(null);
-          }
-        }, 100); // Check every x ms
-      });
-    }
-
-    navigate(`/${listId}`, { replace: true });
-  }
+  const drawer = (
+    <Box
+      sx={{ width: drawerWidth }}
+      role="presentation"
+      // onClick={toggleDrawer(false)}
+      // onKeyDown={toggleDrawer(false)}
+    >
+      <Toolbar>
+      <Button onClick={toggleDrawer(false)} color="error" variant='contained'>
+        <CloseIcon />
+        <Box sx={{ width: 10 }} /> {}
+          Close task list
+      </Button>
+      </Toolbar>
+      <Divider />
+      <Toolbar>
+      <Button onClick={addList} color="success" variant='contained'>
+        <PlaylistAddIcon />
+        <Box sx={{ width: 10 }} /> {}
+          Add list
+      </Button>
+      </Toolbar>
+      <Divider />
+      <MuiList>
+        {listSelectorItems?.map((list) => (
+          
+          <ListCard key={list.id}
+            id={list.id}
+            label={list.label}
+            dateTime={new Date(list.origin_time)}
+          />
+          ))
+        }
+      </MuiList>
+    </Box>
+  );
 
   const logout = async () => {
+    // TODO:
     // Delete the auth-token cookie
     // document.cookie = "auth-token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
     // Needs to be deleted server side
-    setLoginDialogOpen(true);
+    // setLoginDialogOpen(true);
   };
 
-  const DrawerList = (
-      <Box sx={{ width: '100%' }} role="presentation" >
-        <ListItem key="AddTask" disablePadding sx={{ marginTop: 2 }}>
-            <ListItemButton>
-                <ListItemText primary="Task" />
-                <ListItemIcon>
-                    <AddTaskIcon/>
-                </ListItemIcon>
-            </ListItemButton>
-        </ListItem>
-        <Divider />
-        <ListItem key="AddList" disablePadding sx={{ marginTop: 2 }}>
-            <ListItemButton onClick={createList}>
-                <ListItemText primary="List" />
-                <ListItemIcon>
-                    <AddCircleOutlineIcon/>
-                </ListItemIcon>
-            </ListItemButton>
-        </ListItem>
-        <Divider />
-        {listSelectorItems?.map((list) => (
-          <ListItem key={list.id} disablePadding sx={{ marginTop: 1 }}>
-            <ListItemButton onClick={() => switchList(`${list.id}`)} >
-              <ListItemText primary={list.label} />
-              <ListItemIcon>
-                <ChecklistRtlIcon/>
-              </ListItemIcon>
-            </ListItemButton>
-          </ListItem>
-        ))}
-      </Box>
-    );
-
   return (
-    <>
-      {/* Login popup */}
-      <LoginDialog open={LoginDialogOpen}/>
+    <Box sx={{ display: 'flex' }}>
+      <CssBaseline />
 
-      <Box sx={{ display: 'flex' }}>
-        <AppBar
-          position="fixed"
-          sx={{
-            width: { sm: `calc(100% - ${drawerWidth}px)` },
-            ml: { sm: `${drawerWidth}px` },
-          }}
-        >
-          <Toolbar>
-            <IconButton
-              color="inherit"
-              aria-label="open drawer"
-              edge="start"
-              onClick={handleDrawerToggle}
-              sx={{ mr: 2, display: { sm: 'none' } }}
-            >
-              <MenuIcon />
-            </IconButton>
-            <Typography onClick={() => switchList(``)} variant="h6" noWrap component="div">
-              toodeloo
-            </Typography>
-            <Button onClick={logout} color="inherit" sx={{ marginLeft: 'auto' }}>
+      <AppBar color="info" position="fixed">
+        <Toolbar>
+          <Button onClick={toggleDrawer(true)} color="success" variant='contained'>
+            <MenuOpenIcon />
+            <Box sx={{ width: 10 }} /> {}
+            Open Task List
+          </Button>
+          <Box sx={{ width: 20 }} /> {/* Spacer */}
+          <Typography variant="h6" noWrap>
+            Toodeloo
+          </Typography>
+          <Button onClick={logout} color="inherit" sx={{ marginLeft: 'auto' }}>
               {nickname}
-            </Button>
-          </Toolbar>
-        </AppBar>
+          </Button>
+        </Toolbar>
+      </AppBar>
 
-        <Box
-          component="nav"
-          sx={{ width: { sm: drawerWidth }, flexShrink: { sm: 0 } }}
-          aria-label="mailbox folders"
-        >
-          {/* The implementation can be swapped with js to avoid SEO duplication of links. */}
-          <Drawer
-            variant="temporary"
-            open={mobileOpen}
-            onTransitionEnd={handleDrawerTransitionEnd}
-            onClose={handleDrawerClose}
-            sx={{
-              display: { xs: 'block', sm: 'none' },
-              '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth },
-            }}
-            slotProps={{
-              root: {
-                keepMounted: true, // Better open performance on mobile.
-              },
-            }}
-          >
-            {DrawerList}
-          </Drawer>
-          <Drawer
-            variant="permanent"
-            sx={{
-              display: { xs: 'none', sm: 'block' },
-              '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth },
-            }}
-            open
-          >
-            {DrawerList}
-          </Drawer>
-        </Box>
+      <Drawer
+        anchor="left"
+        open={drawerOpen}
+        onClose={toggleDrawer(false)}
+      >
+        {drawer}
+      </Drawer>
+
+      <Box
+        component="main"
+        sx={{ flexGrow: 1, p: 3 }}
+        onClick={() => {
+          if (drawerOpen) setDrawerOpen(false);
+        }}
+      >
+        <Toolbar />
+        {children}
       </Box>
-
-      <Box sx={{ marginLeft: drawerWidth / 10 }}>
-        {selectedListId && <ListTitle listId={selectedListId} setIsDirty={setListTitleIsDirty} refreshListHandler={refreshListSelectorItems}/>}
-      </Box>
-
-    </>
+    </Box>
   );
-}
+};
 
 export default DashboardLayout;

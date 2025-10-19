@@ -6,7 +6,7 @@ function App() {
     <Router>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/:selectedListId" element={<Home />} />
+        <Route path="/list/:selectedListId" element={<Home />} />
       </Routes>
     </Router>
   );
